@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Number</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f1923;
+    --card: #172a3a;
+    --card-border: #243b50;
+    --accent: #00e5a0;
+    --accent-dim: #00e5a020;
+    --accent-glow: #00e5a044;
+    --danger: #ff5c6a;
+    --danger-dim: #ff5c6a20;
+    --warn: #ffb347;
+    --warn-dim: #ffb34720;
+    --text: #e8f0f8;
+    --text-dim: #7a98b3;
+    --input-bg: #0d1520;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Ambient background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--card-border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--card-border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  /* Floating glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.3;
+    pointer-events: none;
+    animation: float 12s ease-in-out infinite;
+  }
+  .orb-1 { width: 300px; height: 300px; background: var(--accent); top: -80px; left: -60px; }
+  .orb-2 { width: 250px; height: 250px; background: #6c5ce7; bottom: -60px; right: -40px; animation-delay: -6s; }
+  .orb-3 { width: 180px; height: 180px; background: var(--warn); top: 50%; left: 70%; animation-delay: -3s; opacity: 0.15; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-30px) scale(1.08); }
+  }
+
+  .game-container {
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.6s ease-out;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 40px 32px 32px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .team-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: linear-gradient(135deg, var(--accent), #6c5ce7);
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .title {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+  }
+
+  .title span {
+    background: linear-gradient(135deg, var(--accent), #6c5ce7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .instructions {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  /* Range badge */
+  .range-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-glow);
+    border-radius: 100px;
+    padding: 5px 14px;
+    margin-top: 14px;
+  }
+
+  .range-badge::before {
+    content: '🎯';
+    font-size: 13px;
+  }
+
+  /* Input area */
+  .input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .guess-input {
+    flex: 1;
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--text);
+    background: var(--input-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .guess-input::-webkit-outer-spin-button,
+  .guess-input::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; }
+  .guess-input::placeholder { color: var(--text-dim); opacity: 0.5; font-size: 16px; }
+  .guess-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-dim);
+  }
+
+  .btn {
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    padding: 14px 24px;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-submit {
+    background: var(--accent);
+    color: var(--bg);
+    min-width: 110px;
+  }
+  .btn-submit:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 6px 24px var(--accent-glow); }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Feedback area */
+  .feedback-container {
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .feedback {
+    width: 100%;
+    text-align: center;
+    padding: 16px;
+    border-radius: 14px;
+    font-weight: 600;
+    font-size: 15px;
+    animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    display: none;
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .feedback.show { display: block; }
+  .feedback.too-high {
+    background: var(--danger-dim);
+    border: 1px solid #ff5c6a33;
+    color: var(--danger);
+  }
+  .feedback.too-high::before { content: '🔺 '; }
+
+  .feedback.too-low {
+    background: var(--warn-dim);
+    border: 1px solid #ffb34733;
+    color: var(--warn);
+  }
+  .feedback.too-low::before { content: '🔻 '; }
+
+  .feedback.correct {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-glow);
+    color: var(--accent);
+  }
+
+  .feedback.invalid {
+    background: #ffffff08;
+    border: 1px solid #ffffff15;
+    color: var(--text-dim);
+  }
+
+  /* Stats row */
+  .stats {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stat-value.accent { color: var(--accent); }
+
+  /* History */
+  .history-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .history {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 34px;
+    margin-bottom: 24px;
+  }
+
+  .history-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    animation: chipIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .history-chip.high { background: var(--danger-dim); color: var(--danger); border: 1px solid #ff5c6a22; }
+  .history-chip.low { background: var(--warn-dim); color: var(--warn); border: 1px solid #ffb34722; }
+  .history-chip.win { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-glow); }
+
+  @keyframes chipIn {
+    from { opacity: 0; transform: scale(0.7); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Reset button */
+  .btn-reset {
+    width: 100%;
+    background: transparent;
+    border: 2px solid var(--card-border);
+    color: var(--text-dim);
+    padding: 13px;
+    border-radius: 14px;
+  }
+  .btn-reset:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  /* Win overlay */
+  .win-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .win-overlay.active { opacity: 1; }
+
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 100;
+    animation: confettiFall linear forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .game-container { padding: 16px; }
+    .card { padding: 28px 20px 24px; }
+    .title { font-size: 26px; }
+    .guess-input { font-size: 18px; padding: 12px; }
+    .btn { padding: 12px 18px; font-size: 14px; }
+    .stat-value { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="game-container">
+  <div class="card">
+    <div class="header">
+      <div class="team-badge">by Jager Team</div>
+      <div class="logo">// Challenge</div>
+      <h1 class="title">Guess the <span>Number</span></h1>
+      <p class="instructions">I'm thinking of a number. Can you figure it out?</p>
+      <div class="range-badge">Between 1 and 100</div>
+    </div>
+
+    <div class="input-group">
+      <input type="number" class="guess-input" id="guessInput" placeholder="?" min="1" max="100" autofocus>
+      <button class="btn btn-submit" id="submitBtn" onclick="submitGuess()">Guess</button>
+    </div>
+
+    <div class="feedback-container">
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Attempts</div>
+        <div class="stat-value" id="attempts">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Best</div>
+        <div class="stat-value accent" id="bestScore">—</div>
+      </div>
+    </div>
+
+    <div class="history-label">Your guesses</div>
+    <div class="history" id="history"></div>
+
+    <button class="btn btn-reset" id="resetBtn" onclick="resetGame()">New Game</button>
+  </div>
+</div>
+
+<script>
+  let secretNumber, attempts, gameOver, bestScore;
+
+  function init() {
+    bestScore = null;
+    startNewRound();
+  }
+
+  function startNewRound() {
+    secretNumber = Math.floor(Math.random() * 100) + 1;
+    attempts = 0;
+    gameOver = false;
+
+    document.getElementById('attempts').textContent = '0';
+    document.getElementById('history').innerHTML = '';
+    document.getElementById('guessInput').value = '';
+    document.getElementById('guessInput').disabled = false;
+    document.getElementById('submitBtn').disabled = false;
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.textContent = '';
+
+    document.getElementById('guessInput').focus();
+  }
+
+  function submitGuess() {
+    if (gameOver) return;
+
+    const input = document.getElementById('guessInput');
+    const value = parseInt(input.value, 10);
+
+    if (isNaN(value) || value < 1 || value > 100) {
+      showFeedback('Enter a number between 1 and 100', 'invalid');
+      input.value = '';
+      input.focus();
+      return;
+    }
+
+    attempts++;
+    document.getElementById('attempts').textContent = attempts;
+
+    if (value > secretNumber) {
+      showFeedback('Too high — try lower!', 'too-high');
+      addChip(value, 'high');
+    } else if (value < secretNumber) {
+      showFeedback('Too low — try higher!', 'too-low');
+      addChip(value, 'low');
+    } else {
+      const msg = attempts === 1
+        ? '🎉 Incredible! Got it on the first try!'
+        : `🎉 Correct! You got it in ${attempts} attempt${attempts > 1 ? 's' : ''}!`;
+      showFeedback(msg, 'correct');
+      addChip(value, 'win');
+      gameOver = true;
+      input.disabled = true;
+      document.getElementById('submitBtn').disabled = true;
+
+      if (bestScore === null || attempts < bestScore) {
+        bestScore = attempts;
+        document.getElementById('bestScore').textContent = bestScore;
+      }
+
+      launchConfetti();
+    }
+
+    input.value = '';
+    input.focus();
+  }
+
+  function showFeedback(message, type) {
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    // Force reflow for re-animation
+    void fb.offsetWidth;
+    fb.textContent = message;
+    fb.classList.add(type, 'show');
+  }
+
+  function addChip(value, type) {
+    const chip = document.createElement('span');
+    chip.className = `history-chip ${type}`;
+    chip.textContent = value;
+    document.getElementById('history').appendChild(chip);
+  }
+
+  function resetGame() {
+    // Remove leftover confetti
+    document.querySelectorAll('.confetti').forEach(el => el.remove());
+    startNewRound();
+  }
+
+  function launchConfetti() {
+    const colors = ['#00e5a0', '#6c5ce7', '#ffb347', '#ff5c6a', '#00d2ff', '#fff'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.top = '-10px';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.width = (4 + Math.random() * 6) + 'px';
+      c.style.height = (4 + Math.random() * 6) + 'px';
+      c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // Allow Enter key to submit
+  document.getElementById('guessInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') submitGuess();
+  });
+
+  init();
+</script>
+</body>
+</html>
